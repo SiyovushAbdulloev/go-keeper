@@ -53,6 +53,6 @@ func New() (*Config, error) {
 			DSN: dsn,
 		},
 		JWTSecretKey: "secret",
-		JWTExpire:    10,
+		JWTExpire:    86400,
 	}, nil
 }

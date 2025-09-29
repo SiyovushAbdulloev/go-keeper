@@ -51,13 +51,13 @@ func (h *Handler) Register(ctx *gin.Context) {
 		ctx.JSON(http.StatusOK, gin.H{"token": token})
 		return
 	}
-	fmt.Println(user)
+
 	token, err := h.uc.Register(&user)
 	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	fmt.Println(token)
+
 	ctx.SetCookie("Authorization", token, 3600, "/", "", false, true)
 
 	ctx.JSON(http.StatusOK, gin.H{"token": token})

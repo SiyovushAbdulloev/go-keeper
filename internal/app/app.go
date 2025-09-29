@@ -6,8 +6,11 @@ import (
 	"github.com/SiyovushAbdulloev/gopher_keeper/config"
 	"github.com/SiyovushAbdulloev/gopher_keeper/internal/handler/http"
 	authHl "github.com/SiyovushAbdulloev/gopher_keeper/internal/handler/http/auth"
+	itemHl "github.com/SiyovushAbdulloev/gopher_keeper/internal/handler/http/item"
 	"github.com/SiyovushAbdulloev/gopher_keeper/internal/repository/postgres/auth"
+	itemRepo "github.com/SiyovushAbdulloev/gopher_keeper/internal/repository/postgres/item"
 	authUc "github.com/SiyovushAbdulloev/gopher_keeper/internal/usecase/auth"
+	itemUc "github.com/SiyovushAbdulloev/gopher_keeper/internal/usecase/item"
 	"github.com/SiyovushAbdulloev/gopher_keeper/pkg/httpserver"
 	"github.com/SiyovushAbdulloev/gopher_keeper/pkg/postgres"
 	"github.com/gin-gonic/gin/binding"
@@ -46,8 +49,13 @@ func Main(config *config.Config) {
 	authUsecase := authUc.New(authRepo, config.JWTSecretKey, time.Duration(config.JWTExpire)*time.Second)
 	authHandler := authHl.New(authUsecase)
 
+	itemRepository := itemRepo.New(db)
+	itemUsecase := itemUc.New(itemRepository)
+	itemHandler := itemHl.New(itemUsecase)
+
 	httpServer := httpserver.New(httpserver.WithAddress(config.Server.Address))
 	http.DefineAuthRoutes(httpServer.App, authHandler)
+	http.DefineItemRoutes(httpServer.App, itemHandler, config.JWTSecretKey, authRepo)
 	serverErr := make(chan error, 1)
 
 	go func() {

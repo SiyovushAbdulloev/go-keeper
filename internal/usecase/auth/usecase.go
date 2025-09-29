@@ -48,7 +48,7 @@ func (uc *UseCase) Login(u *user.User) (string, error) {
 	if err != nil {
 		return "", customError.ErrNotFoundEntity
 	}
-	fmt.Println(u)
+
 	if !hash.CheckPassword(oldPassword, u.Password) {
 		return "", customError.ErrPasswordNotMatchEntity
 	}

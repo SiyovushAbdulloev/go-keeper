@@ -9,7 +9,8 @@ type Config struct {
 	Server       Server
 	Database     Database
 	JWTSecretKey string
-	JWTExpire    int //seconds
+	JWTExpire    int   //seconds
+	MaxFileSize  int64 //in bytes
 }
 
 type Server struct {
@@ -54,5 +55,6 @@ func New() (*Config, error) {
 		},
 		JWTSecretKey: "secret",
 		JWTExpire:    86400,
+		MaxFileSize:  1024 * 1024 * 10, //10MB
 	}, nil
 }

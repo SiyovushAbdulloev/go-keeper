@@ -2,13 +2,14 @@ package item
 
 import (
 	"errors"
+	"github.com/SiyovushAbdulloev/gopher_keeper/pkg/utils/parseIdParam"
+	"github.com/SiyovushAbdulloev/gopher_keeper/pkg/utils/userIdFromCtx"
 	"io"
 	"net/http"
 	"strconv"
 	"strings"
 
 	ientity "github.com/SiyovushAbdulloev/gopher_keeper/internal/entity/item"
-	uentity "github.com/SiyovushAbdulloev/gopher_keeper/internal/entity/user"
 	httpError "github.com/SiyovushAbdulloev/gopher_keeper/internal/handler/http/error"
 	ucase "github.com/SiyovushAbdulloev/gopher_keeper/internal/usecase"
 	customError "github.com/SiyovushAbdulloev/gopher_keeper/pkg/error"
@@ -25,7 +26,7 @@ func New(uc ucase.ItemsUseCase) *Handler {
 }
 
 func (h *Handler) Create(c *gin.Context) {
-	userID, ok := userIDFromCtx(c)
+	userID, ok := userIdFromCtx.UserIDFromCtx(c)
 	if !ok {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "not authenticated"})
 		return
@@ -55,12 +56,12 @@ func (h *Handler) Create(c *gin.Context) {
 }
 
 func (h *Handler) Get(c *gin.Context) {
-	userID, ok := userIDFromCtx(c)
+	userID, ok := userIdFromCtx.UserIDFromCtx(c)
 	if !ok {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "not authenticated"})
 		return
 	}
-	id, err := parseIDParam(c.Param("id"))
+	id, err := parseIdParam.ParseIDParam(c.Param("id"))
 	if err != nil {
 		c.JSON(http.StatusBadRequest, httpError.ErrorResponse{Message: customError.ErrInvalidValue.Error()})
 		return
@@ -78,7 +79,7 @@ func (h *Handler) Get(c *gin.Context) {
 }
 
 func (h *Handler) List(c *gin.Context) {
-	userID, ok := userIDFromCtx(c)
+	userID, ok := userIdFromCtx.UserIDFromCtx(c)
 	if !ok {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "not authenticated"})
 		return
@@ -102,12 +103,12 @@ func (h *Handler) List(c *gin.Context) {
 }
 
 func (h *Handler) Update(c *gin.Context) {
-	userID, ok := userIDFromCtx(c)
+	userID, ok := userIdFromCtx.UserIDFromCtx(c)
 	if !ok {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "not authenticated"})
 		return
 	}
-	id, err := parseIDParam(c.Param("id"))
+	id, err := parseIdParam.ParseIDParam(c.Param("id"))
 	if err != nil {
 		c.JSON(http.StatusBadRequest, httpError.ErrorResponse{Message: customError.ErrInvalidValue.Error()})
 		return
@@ -137,12 +138,12 @@ func (h *Handler) Update(c *gin.Context) {
 }
 
 func (h *Handler) Delete(c *gin.Context) {
-	userID, ok := userIDFromCtx(c)
+	userID, ok := userIdFromCtx.UserIDFromCtx(c)
 	if !ok {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "not authenticated"})
 		return
 	}
-	id, err := parseIDParam(c.Param("id"))
+	id, err := parseIdParam.ParseIDParam(c.Param("id"))
 	if err != nil {
 		c.JSON(http.StatusBadRequest, httpError.ErrorResponse{Message: customError.ErrInvalidValue.Error()})
 		return
@@ -158,18 +159,6 @@ func (h *Handler) Delete(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-func userIDFromCtx(c *gin.Context) (int64, bool) {
-	if v, ok := c.Get("user"); ok && v != nil {
-		if u, ok := v.(*uentity.User); ok {
-			return int64(u.ID), true
-		}
-	}
-	return 0, false
-}
-
-func parseIDParam(s string) (int64, error) {
-	return strconv.ParseInt(s, 10, 64)
-}
 func parseIntDefault(s string, def int) int {
 	if s == "" {
 		return def

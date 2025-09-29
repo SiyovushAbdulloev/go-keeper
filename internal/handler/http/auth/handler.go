@@ -1,7 +1,6 @@
 package auth
 
 import (
-	"fmt"
 	u "github.com/SiyovushAbdulloev/gopher_keeper/internal/entity/user"
 	httpError "github.com/SiyovushAbdulloev/gopher_keeper/internal/handler/http/error"
 	"github.com/SiyovushAbdulloev/gopher_keeper/internal/usecase"

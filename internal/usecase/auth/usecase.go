@@ -1,7 +1,6 @@
 package auth
 
 import (
-	"fmt"
 	"github.com/SiyovushAbdulloev/gopher_keeper/internal/entity/user"
 	"github.com/SiyovushAbdulloev/gopher_keeper/internal/repository"
 	customError "github.com/SiyovushAbdulloev/gopher_keeper/pkg/error"

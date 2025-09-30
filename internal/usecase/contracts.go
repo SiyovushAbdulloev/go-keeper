@@ -6,6 +6,8 @@ import (
 	"github.com/SiyovushAbdulloev/gopher_keeper/internal/entity/user"
 	"github.com/SiyovushAbdulloev/gopher_keeper/internal/usecase/file"
 	items "github.com/SiyovushAbdulloev/gopher_keeper/internal/usecase/item"
+	"github.com/SiyovushAbdulloev/gopher_keeper/internal/usecase/sync"
+	"time"
 )
 
 type AuthUseCase interface {
@@ -26,4 +28,12 @@ type FilesUseCase interface {
 	Create(userID int64, name string, content []byte) (file.CreateOutput, error)
 	Get(userID, id int64) (*fentity.File, error)
 	Delete(userID, id int64) error
+}
+
+type SyncUseCase interface {
+	// Pull — отдать все изменения (включая удалённые) после since.
+	Pull(userID int64, since time.Time) (sync.PullOutput, error)
+
+	// Push — применить пакет клиентских операций (create/update/delete).
+	Push(userID int64, ops []sync.PushInput) ([]sync.PushResult, error)
 }

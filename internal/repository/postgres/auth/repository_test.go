@@ -55,15 +55,18 @@ CREATE TABLE IF NOT EXISTS users (
 	os.Exit(code)
 }
 
-func truncateUsers(t *testing.T) {
+func truncateAll(t *testing.T) {
 	t.Helper()
-	if _, err := pg.Pool.Exec(ctx, `TRUNCATE TABLE users RESTART IDENTITY;`); err != nil {
-		t.Fatalf("truncate users failed: %v", err)
+	_, err := pg.Pool.Exec(context.Background(), `
+		TRUNCATE TABLE items, files, users RESTART IDENTITY CASCADE;
+	`)
+	if err != nil {
+		t.Fatalf("truncate failed: %v", err)
 	}
 }
 
 func TestRegister_Success(t *testing.T) {
-	truncateUsers(t)
+	truncateAll(t)
 
 	in := &uentity.User{
 		Username: "alice",
@@ -92,7 +95,7 @@ func TestRegister_Success(t *testing.T) {
 }
 
 func TestRegister_DuplicateUsername(t *testing.T) {
-	truncateUsers(t)
+	truncateAll(t)
 
 	_, err := repo.Register(&uentity.User{Username: "bob", Password: "p1"})
 	if err != nil {
@@ -105,7 +108,7 @@ func TestRegister_DuplicateUsername(t *testing.T) {
 }
 
 func TestGetUserByUsername_Found(t *testing.T) {
-	truncateUsers(t)
+	truncateAll(t)
 
 	in := &uentity.User{Username: "carol", Password: "secret"}
 	if _, err := repo.Register(in); err != nil {
@@ -128,7 +131,7 @@ func TestGetUserByUsername_Found(t *testing.T) {
 }
 
 func TestGetUserByUsername_NotFound(t *testing.T) {
-	truncateUsers(t)
+	truncateAll(t)
 
 	_, err := repo.GetUserByUsername("no-such-user")
 	if err == nil {
@@ -140,7 +143,7 @@ func TestGetUserByUsername_NotFound(t *testing.T) {
 }
 
 func TestGetUserByID_Found(t *testing.T) {
-	truncateUsers(t)
+	truncateAll(t)
 
 	created, err := repo.Register(&uentity.User{Username: "dave", Password: "q"})
 	if err != nil {
@@ -163,7 +166,7 @@ func TestGetUserByID_Found(t *testing.T) {
 }
 
 func TestGetUserByID_NotFound(t *testing.T) {
-	truncateUsers(t)
+	truncateAll(t)
 
 	_, err := repo.GetUserByID(999999)
 	if err == nil {

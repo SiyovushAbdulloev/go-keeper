@@ -4,6 +4,7 @@ import (
 	"github.com/SiyovushAbdulloev/gopher_keeper/internal/entity/file"
 	"github.com/SiyovushAbdulloev/gopher_keeper/internal/entity/item"
 	"github.com/SiyovushAbdulloev/gopher_keeper/internal/entity/user"
+	"time"
 )
 
 type AuthRepository interface {
@@ -18,6 +19,10 @@ type ItemsRepository interface {
 	List(userID int64, ty *item.ItemType, q string, page, limit int) ([]item.Item, error)
 	Update(userID, id int64, upd *item.Item) error
 	SoftDelete(userID, id int64) error
+
+	ListSince(userID int64, since time.Time) ([]item.Item, error)
+	UpdateIfFresh(userID, id int64, upd *item.Item, clientUpdatedAt time.Time) (serverUpdatedAt time.Time, ok bool, err error)
+	SoftDeleteIfFresh(userID, id int64, clientUpdatedAt time.Time) (ok bool, err error)
 }
 
 type FilesRepository interface {

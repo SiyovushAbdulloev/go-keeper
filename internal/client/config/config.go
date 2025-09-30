@@ -11,6 +11,7 @@ type Config struct {
 	BaseURL  string `json:"base_url"`
 	Token    string `json:"token"`
 	Username string `json:"username"`
+	LastSync string `json:"last_sync,omitempty"` // RFC3339
 }
 
 func configPath() (string, error) {

@@ -7,6 +7,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -15,6 +16,11 @@ import (
 type API struct {
 	BaseURL string
 	Token   string // шлём как cookie Authorization
+}
+
+type PullResponse struct {
+	ServerTime string           `json:"server_time"`
+	Items      []map[string]any `json:"items"`
 }
 
 func NewAPI(base, token string) *API { return &API{BaseURL: trimSlash(base), Token: token} }
@@ -198,4 +204,22 @@ func (a *API) FileDownload(fileID int64, outPath string) error {
 	}
 	defer out.Close()
 	return a.doDownload("/api/files/"+strconv.FormatInt(fileID, 10), out)
+}
+
+func (a *API) SyncPull(since string) (PullResponse, error) {
+	path := "/api/sync/pull"
+	if since != "" {
+		path += "?since=" + url.QueryEscape(since)
+	}
+	var out PullResponse
+	return out, a.doJSON(http.MethodGet, path, nil, &out)
+}
+
+func (a *API) SyncPush(ops []map[string]any) (map[string]any, error) {
+	body := map[string]any{"ops": ops}
+	var out map[string]any
+	if err := a.doJSON(http.MethodPost, "/api/sync/push", body, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }

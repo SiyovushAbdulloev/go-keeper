@@ -8,12 +8,14 @@ import (
 	authHl "github.com/SiyovushAbdulloev/gopher_keeper/internal/handler/http/auth"
 	fileHl "github.com/SiyovushAbdulloev/gopher_keeper/internal/handler/http/file"
 	itemHl "github.com/SiyovushAbdulloev/gopher_keeper/internal/handler/http/item"
+	syncHl "github.com/SiyovushAbdulloev/gopher_keeper/internal/handler/http/sync"
 	"github.com/SiyovushAbdulloev/gopher_keeper/internal/repository/postgres/auth"
 	fileRepo "github.com/SiyovushAbdulloev/gopher_keeper/internal/repository/postgres/file"
 	itemRepo "github.com/SiyovushAbdulloev/gopher_keeper/internal/repository/postgres/item"
 	authUc "github.com/SiyovushAbdulloev/gopher_keeper/internal/usecase/auth"
 	fileUc "github.com/SiyovushAbdulloev/gopher_keeper/internal/usecase/file"
 	itemUc "github.com/SiyovushAbdulloev/gopher_keeper/internal/usecase/item"
+	syncUc "github.com/SiyovushAbdulloev/gopher_keeper/internal/usecase/sync"
 	"github.com/SiyovushAbdulloev/gopher_keeper/pkg/httpserver"
 	"github.com/SiyovushAbdulloev/gopher_keeper/pkg/postgres"
 	"github.com/gin-gonic/gin/binding"
@@ -60,10 +62,14 @@ func Main(config *config.Config) {
 	fileUsecase := fileUc.New(fileRepository, config.MaxFileSize)
 	fileHandler := fileHl.New(fileUsecase)
 
+	syncUsecase := syncUc.New(itemRepository)
+	syncHandler := syncHl.New(syncUsecase)
+
 	httpServer := httpserver.New(httpserver.WithAddress(config.Server.Address))
 	http.DefineAuthRoutes(httpServer.App, authHandler)
 	http.DefineItemRoutes(httpServer.App, itemHandler, config.JWTSecretKey, authRepo)
 	http.DefineFileRoutes(httpServer.App, fileHandler, config.JWTSecretKey, authRepo)
+	http.DefineSyncRoutes(httpServer.App, syncHandler, config.JWTSecretKey, authRepo)
 	serverErr := make(chan error, 1)
 
 	go func() {

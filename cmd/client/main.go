@@ -25,6 +25,8 @@ func main() {
 		cmdItems(os.Args[2:])
 	case "files":
 		cmdFiles(os.Args[2:])
+	case "sync":
+		cmdSync(os.Args[2:])
 	default:
 		printUsage()
 		os.Exit(2)

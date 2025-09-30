@@ -227,3 +227,18 @@ func (a *API) SyncPush(ops []map[string]any) (map[string]any, error) {
 	}
 	return out, nil
 }
+
+// Register выполняет POST /api/register и возвращает JWT.
+func (a *API) Register(username, password string) (string, error) {
+	req := map[string]string{"username": username, "password": password}
+	var resp struct {
+		Token string `json:"token"`
+	}
+	if err := a.doJSON(http.MethodPost, "/api/register", req, &resp); err != nil {
+		return "", err
+	}
+	if resp.Token == "" {
+		return "", fmt.Errorf("empty token in response")
+	}
+	return resp.Token, nil
+}

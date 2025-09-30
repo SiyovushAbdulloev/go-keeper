@@ -21,6 +21,8 @@ func main() {
 		fmt.Printf("gk %s (build %s)\n", version, buildDate)
 	case "login":
 		cmdLogin(os.Args[2:])
+	case "register":
+		cmdRegister(os.Args[2:])
 	case "items":
 		cmdItems(os.Args[2:])
 	case "files":

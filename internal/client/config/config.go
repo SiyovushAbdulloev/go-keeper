@@ -1,3 +1,4 @@
+// Package config содержит конфиг CLI для GophKeeper.
 package config
 
 import (
@@ -7,6 +8,7 @@ import (
 	"path/filepath"
 )
 
+// Config — конфигурация CLI: базовый URL, токен, имя пользователя и last_sync.
 type Config struct {
 	BaseURL  string `json:"base_url"`
 	Token    string `json:"token"`
@@ -26,6 +28,7 @@ func configPath() (string, error) {
 	return filepath.Join(dir, "config.json"), nil
 }
 
+// Load читает конфиг из ~/.gophkeeper/config.json.
 func Load() (Config, error) {
 	path, err := configPath()
 	if err != nil {
@@ -45,6 +48,7 @@ func Load() (Config, error) {
 	return c, nil
 }
 
+// Save сохраняет конфиг в ~/.gophkeeper/config.json (права 0600).
 func Save(c Config) error {
 	path, err := configPath()
 	if err != nil {

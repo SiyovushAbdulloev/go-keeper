@@ -1,3 +1,7 @@
+// Package app инициализирует и запускает сервер GophKeeper:
+// - подключение к PostgreSQL и запуск миграций goose;
+// - сборка слоёв (repository → usecase → http handlers);
+// - поднятие HTTP-сервера и маршрутов.
 package app
 
 import (
@@ -24,13 +28,24 @@ import (
 	"time"
 )
 
+// Main выполняет полный цикл инициализации и запуска HTTP-сервера:
+//
+//  1. Отключает встроенный валидатор Gin (используем собственный парсинг/easyjson).
+//  2. Подключается к PostgreSQL через pgxpool.
+//  3. Если указан DSN — запускает миграции goose из ./migrations.
+//  4. Собирает слои: репозитории → usecase → HTTP-хендлеры.
+//  5. Регистрирует маршруты (auth/items/files/sync) и запускает httpserver.
+//
+// В случае ошибки подключения/миграции/старта — паникует или логирует ошибку.
 func Main(config *config.Config) {
 	binding.Validator = nil
+
 	db, err := postgres.New(config.Database.DSN)
 	if err != nil {
 		fmt.Errorf("ошибка подключения к базе данных: %v", err)
 		panic(err)
 	}
+
 	if config.Database.DSN != "" {
 		dbMigration, err2 := sql.Open("postgres", config.Database.DSN)
 		if err2 != nil {
@@ -50,28 +65,31 @@ func Main(config *config.Config) {
 		}
 	}
 
+	// Repositories
 	authRepo := auth.New(db)
-	authUsecase := authUc.New(authRepo, config.JWTSecretKey, time.Duration(config.JWTExpire)*time.Second)
-	authHandler := authHl.New(authUsecase)
-
 	itemRepository := itemRepo.New(db)
-	itemUsecase := itemUc.New(itemRepository)
-	itemHandler := itemHl.New(itemUsecase)
-
 	fileRepository := fileRepo.New(db)
-	fileUsecase := fileUc.New(fileRepository, config.MaxFileSize)
-	fileHandler := fileHl.New(fileUsecase)
 
+	// UseCases
+	authUsecase := authUc.New(authRepo, config.JWTSecretKey, time.Duration(config.JWTExpire)*time.Second)
+	itemUsecase := itemUc.New(itemRepository)
+	fileUsecase := fileUc.New(fileRepository, config.MaxFileSize)
 	syncUsecase := syncUc.New(itemRepository)
+
+	// HTTP Handlers
+	authHandler := authHl.New(authUsecase)
+	itemHandler := itemHl.New(itemUsecase)
+	fileHandler := fileHl.New(fileUsecase)
 	syncHandler := syncHl.New(syncUsecase)
 
+	// HTTP server & routes
 	httpServer := httpserver.New(httpserver.WithAddress(config.Server.Address))
 	http.DefineAuthRoutes(httpServer.App, authHandler)
 	http.DefineItemRoutes(httpServer.App, itemHandler, config.JWTSecretKey, authRepo)
 	http.DefineFileRoutes(httpServer.App, fileHandler, config.JWTSecretKey, authRepo)
 	http.DefineSyncRoutes(httpServer.App, syncHandler, config.JWTSecretKey, authRepo)
-	serverErr := make(chan error, 1)
 
+	serverErr := make(chan error, 1)
 	go func() {
 		serverErr <- httpServer.Start()
 	}()

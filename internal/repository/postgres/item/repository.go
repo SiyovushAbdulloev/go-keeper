@@ -1,3 +1,6 @@
+// Package item реализует доступ к таблице items: CRUD, мягкое удаление,
+// а также вспомогательные методы для синхронизации (дельта-выборка и
+// оптимистичная блокировка по updated_at).
 package item
 
 import (
@@ -13,14 +16,17 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+// Repository инкапсулирует операции с таблицей items.
 type Repository struct {
 	DB *postgres.Postgres
 }
 
+// New создаёт репозиторий для items.
 func New(db *postgres.Postgres) *Repository {
 	return &Repository{DB: db}
 }
 
+// Create добавляет новый item и возвращает его ID.
 func (r *Repository) Create(in *it.Item) (int64, error) {
 	ctx := context.Background()
 	tx, err := r.DB.Pool.Begin(ctx)
@@ -56,6 +62,8 @@ func (r *Repository) Create(in *it.Item) (int64, error) {
 	return id, nil
 }
 
+// GetByID возвращает item пользователя по ID.
+// Возвращает customError.ErrNotFoundEntity, если запись не найдена или удалена.
 func (r *Repository) GetByID(userID, id int64) (*it.Item, error) {
 	ctx := context.Background()
 
@@ -92,6 +100,7 @@ func (r *Repository) GetByID(userID, id int64) (*it.Item, error) {
 	return &out, nil
 }
 
+// List возвращает список item'ов пользователя с пагинацией и фильтрами.
 func (r *Repository) List(userID int64, ty *it.ItemType, qStr string, page, limit int) ([]it.Item, error) {
 	ctx := context.Background()
 
@@ -150,6 +159,8 @@ func (r *Repository) List(userID int64, ty *it.ItemType, qStr string, page, limi
 	return res, rows.Err()
 }
 
+// Update обновляет поля item и увеличивает revision.
+// Если запись не найдена — возвращает customError.ErrNotFoundEntity.
 func (r *Repository) Update(userID, id int64, upd *it.Item) error {
 	ctx := context.Background()
 	tx, err := r.DB.Pool.Begin(ctx)
@@ -191,6 +202,7 @@ func (r *Repository) Update(userID, id int64, upd *it.Item) error {
 	return tx.Commit(ctx)
 }
 
+// SoftDelete помечает item удалённым (deleted_at=now(), revision+1).
 func (r *Repository) SoftDelete(userID, id int64) error {
 	ctx := context.Background()
 	cmd, err := r.DB.Pool.Exec(ctx,
@@ -206,6 +218,13 @@ func (r *Repository) SoftDelete(userID, id int64) error {
 	return nil
 }
 
+// ListSince возвращает «дельту» изменений пользователя, произошедших после момента since.
+// В выборку попадают:
+//   - все записи с updated_at > since;
+//   - все записи, помеченные удалёнными, у которых deleted_at > since.
+//
+// Сортировка — по GREATEST(updated_at, COALESCE(deleted_at, 'epoch')) ASC, чтобы
+// применялась в хронологическом порядке.
 func (r *Repository) ListSince(userID int64, since time.Time) ([]it.Item, error) {
 	ctx := context.Background()
 	sb := r.DB.Builder.
@@ -242,6 +261,13 @@ func (r *Repository) ListSince(userID int64, since time.Time) ([]it.Item, error)
 	return res, rows.Err()
 }
 
+// UpdateIfFresh выполняет обновление записи при условии, что версия на сервере
+// совпадает с версией клиента (оптимистичная блокировка).
+//
+// Сравнение идёт по точному равенству updated_at = clientUpdatedAt (серверные метки).
+// При успехе увеличивается revision, выставляется новый updated_at (now) и
+// возвращается (now, true, nil). Если RowsAffected=0 — элемент не найден или
+// возник конфликт версий: возвращается (time.Time{}, false, nil).
 func (r *Repository) UpdateIfFresh(userID, id int64, upd *it.Item, clientUpdatedAt time.Time) (time.Time, bool, error) {
 	ctx := context.Background()
 	tx, err := r.DB.Pool.Begin(ctx)
@@ -278,6 +304,10 @@ func (r *Repository) UpdateIfFresh(userID, id int64, upd *it.Item, clientUpdated
 	return now, true, nil
 }
 
+// SoftDeleteIfFresh помечает запись удалённой при совпадении версии (updated_at)
+// с клиентской меткой clientUpdatedAt. При успехе увеличивает revision,
+// выставляет deleted_at=now() и возвращает (true, nil).
+// Если RowsAffected=0 — элемент не найден или версия устарела: (false, nil).
 func (r *Repository) SoftDeleteIfFresh(userID, id int64, clientUpdatedAt time.Time) (bool, error) {
 	ctx := context.Background()
 	cmd, err := r.DB.Pool.Exec(ctx, `

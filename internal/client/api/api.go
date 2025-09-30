@@ -1,3 +1,4 @@
+// Package api содержит примитивный HTTP-клиент для GophKeeper.
 package api
 
 import (
@@ -13,11 +14,14 @@ import (
 	"strconv"
 )
 
+// API — тонкая обёртка над HTTP для обращения к серверу GophKeeper.
+// Токен передаётся в cookie Authorization.
 type API struct {
 	BaseURL string
 	Token   string // шлём как cookie Authorization
 }
 
+// PullResponse — ответ /api/sync/pull.
 type PullResponse struct {
 	ServerTime string           `json:"server_time"`
 	Items      []map[string]any `json:"items"`
@@ -82,8 +86,7 @@ func (a *API) doDownload(path string, out io.Writer) error {
 	return err
 }
 
-// ---------- Auth ----------
-
+// Login выполняет POST /api/login и возвращает JWT.
 func (a *API) Login(username, password string) (token string, err error) {
 	req := map[string]string{"username": username, "password": password}
 	var resp struct {
@@ -95,8 +98,7 @@ func (a *API) Login(username, password string) (token string, err error) {
 	return resp.Token, nil
 }
 
-// ---------- Items ----------
-
+// ItemsList запрашивает список элементов с фильтрами.
 func (a *API) ItemsList(ty, q string, page, limit int) ([]map[string]any, error) {
 	url := "/api/items?"
 	if ty != "" {
@@ -118,7 +120,7 @@ func (a *API) ItemsList(ty, q string, page, limit int) ([]map[string]any, error)
 	return resp, nil
 }
 
-// Универсальное создание item
+// ItemsCreate создаёт элемент любого типа.
 func (a *API) ItemsCreate(body map[string]any) (int64, error) {
 	var out map[string]any
 	if err := a.doJSON(http.MethodPost, "/api/items", body, &out); err != nil {
@@ -128,7 +130,7 @@ func (a *API) ItemsCreate(body map[string]any) (int64, error) {
 	return int64(idf), nil
 }
 
-// Получение по id
+// ItemsGet возвращает элемент по ID.
 func (a *API) ItemsGet(id int64) (map[string]any, error) {
 	var out map[string]any
 	if err := a.doJSON(http.MethodGet, "/api/items/"+strconv.FormatInt(id, 10), nil, &out); err != nil {
@@ -137,18 +139,17 @@ func (a *API) ItemsGet(id int64) (map[string]any, error) {
 	return out, nil
 }
 
-// Обновление по id (title/meta/data/file_id)
+// ItemsUpdate обновляет элемент по ID.
 func (a *API) ItemsUpdate(id int64, body map[string]any) error {
 	return a.doJSON(http.MethodPut, "/api/items/"+strconv.FormatInt(id, 10), body, nil)
 }
 
-// Удаление
+// ItemsDelete удаляет элемент по ID.
 func (a *API) ItemsDelete(id int64) error {
 	return a.doJSON(http.MethodDelete, "/api/items/"+strconv.FormatInt(id, 10), nil, nil)
 }
 
-// ---------- Files ----------
-
+// FileUpload загружает файл multipart'ом и возвращает file_id.
 func (a *API) FileUpload(path, name string) (fileID int64, err error) {
 	if name == "" {
 		name = filepath.Base(path)
@@ -197,6 +198,7 @@ func (a *API) FileUpload(path, name string) (fileID int64, err error) {
 	return int64(out.FileID), nil
 }
 
+// FileDownload скачивает файл в указанный путь.
 func (a *API) FileDownload(fileID int64, outPath string) error {
 	out, err := os.Create(outPath)
 	if err != nil {
@@ -206,6 +208,7 @@ func (a *API) FileDownload(fileID int64, outPath string) error {
 	return a.doDownload("/api/files/"+strconv.FormatInt(fileID, 10), out)
 }
 
+// SyncPull выполняет GET /api/sync/pull с since (RFC3339).
 func (a *API) SyncPull(since string) (PullResponse, error) {
 	path := "/api/sync/pull"
 	if since != "" {
@@ -215,6 +218,7 @@ func (a *API) SyncPull(since string) (PullResponse, error) {
 	return out, a.doJSON(http.MethodGet, path, nil, &out)
 }
 
+// SyncPush выполняет POST /api/sync/push с набором операций.
 func (a *API) SyncPush(ops []map[string]any) (map[string]any, error) {
 	body := map[string]any{"ops": ops}
 	var out map[string]any

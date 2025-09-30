@@ -1,3 +1,4 @@
+// Package jwt предоставляет простые обёртки для выпуска и проверки JWT токенов.
 package jwt
 
 import (
@@ -6,11 +7,14 @@ import (
 	"time"
 )
 
+// Claims описывает полезную нагрузку токена.
+// Поле UserID — идентификатор пользователя.
 type Claims struct {
 	jwt.StandardClaims
 	UserID int `json:"user_id"`
 }
 
+// JWTString выпускает подписанный HS256-токен с заданным сроком жизни.
 func JWTString(id int, secret string, expiry time.Duration) (string, error) {
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, Claims{
 		StandardClaims: jwt.StandardClaims{
@@ -27,6 +31,8 @@ func JWTString(id int, secret string, expiry time.Duration) (string, error) {
 	return tokenString, nil
 }
 
+// CheckJWT валидирует токен и возвращает userID.
+// При ошибке валидации возвращает -1.
 func CheckJWT(tokenString string, secret string) int {
 	claims := &Claims{}
 

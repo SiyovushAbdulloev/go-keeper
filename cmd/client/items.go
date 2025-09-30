@@ -1,3 +1,7 @@
+// Package main реализует подкоманды CLI-клиента GophKeeper,
+// связанные с управлением элементами хранилища (items):
+// создание, чтение, обновление, удаление, а также фильтрацию/поиск.
+// Команды используют базовый URL и токен авторизации из конфигурации CLI.
 package main
 
 import (
@@ -12,6 +16,13 @@ import (
 	"github.com/SiyovushAbdulloev/gopher_keeper/internal/client/config"
 )
 
+// cmdItems — роутер подкоманд раздела `items`.
+// Поддерживаемые подкоманды:
+//   - list     — список элементов с фильтрами/пагинацией
+//   - get      — получение одного элемента по ID
+//   - update   — обновление полей элемента
+//   - del|rm   — удаление элемента
+//   - add      — создание элемента одного из типов: login|text|card|binary
 func cmdItems(args []string) {
 	if len(args) == 0 {
 		usageItems()
@@ -49,6 +60,7 @@ func cmdItems(args []string) {
 	}
 }
 
+// usageItems печатает справку по подкомандам раздела `items`.
 func usageItems() {
 	fmt.Println(`Usage:
   gk items list [--base URL] [--type login|text|card|binary] [--q Q] [--page N] [--limit N]
@@ -62,6 +74,9 @@ func usageItems() {
   gk items add binary --base URL --title TITLE --file-id ID [--meta-json '{}']`)
 }
 
+// loadAPI читает конфигурацию CLI, при необходимости переопределяет base URL,
+// и возвращает HTTP-клиента API с установленным токеном (cookie Authorization).
+// Если токен отсутствует — завершает программу с ошибкой.
 func loadAPI(baseOverride string) *api.API {
 	cfg, _ := config.Load()
 	if baseOverride != "" {
@@ -76,6 +91,8 @@ func loadAPI(baseOverride string) *api.API {
 	return api.NewAPI(cfg.BaseURL, cfg.Token)
 }
 
+// parseJSONMap парсит строку в JSON-объект вида map[string]any.
+// Пустая строка интерпретируется как пустой объект {}.
 func parseJSONMap(s string) (map[string]any, error) {
 	if s == "" {
 		return map[string]any{}, nil
@@ -87,8 +104,9 @@ func parseJSONMap(s string) (map[string]any, error) {
 	return m, nil
 }
 
-// ----- list / get / update / delete -----
-
+// itemsList обрабатывает команду `gk items list`.
+// Поддерживает фильтры: type, q (поиск по заголовку), пагинацию page/limit.
+// Выводит список элементов строками: "#<id> [<type>] <title>".
 func itemsList(args []string) {
 	fs := flag.NewFlagSet("items list", flag.ExitOnError)
 	base := fs.String("base", "", "")
@@ -108,6 +126,8 @@ func itemsList(args []string) {
 	}
 }
 
+// itemsGet обрабатывает команду `gk items get`.
+// Требует флага --id. Печатает элемент в формате JSON (pretty).
 func itemsGet(args []string) {
 	fs := flag.NewFlagSet("items get", flag.ExitOnError)
 	base := fs.String("base", "", "")
@@ -130,6 +150,9 @@ func itemsGet(args []string) {
 	fmt.Println(string(b))
 }
 
+// itemsUpdate обрабатывает команду `gk items update`.
+// Требует --id и --title. Поддерживает обновление meta, data и file_id.
+// Пример: --meta-json '{"site":"x"}' --data-json '{"content":"..."}'.
 func itemsUpdate(args []string) {
 	fs := flag.NewFlagSet("items update", flag.ExitOnError)
 	base := fs.String("base", "", "")
@@ -174,6 +197,8 @@ func itemsUpdate(args []string) {
 	fmt.Println("ok")
 }
 
+// itemsDelete обрабатывает команду `gk items del`/`delete`/`rm`.
+// Требует --id. При успехе печатает "deleted".
 func itemsDelete(args []string) {
 	fs := flag.NewFlagSet("items del", flag.ExitOnError)
 	base := fs.String("base", "", "")
@@ -194,8 +219,8 @@ func itemsDelete(args []string) {
 	fmt.Println("deleted")
 }
 
-// ----- add: login / text / card / binary -----
-
+// itemsAddLogin обрабатывает команду `gk items add login`.
+// Требует: --title, --login, --password. Поддерживает meta через --meta-json.
 func itemsAddLogin(args []string) {
 	fs := flag.NewFlagSet("items add login", flag.ExitOnError)
 	base := fs.String("base", "", "")
@@ -227,6 +252,9 @@ func itemsAddLogin(args []string) {
 	fmt.Printf("created item id=%d\n", id)
 }
 
+// itemsAddText обрабатывает команду `gk items add text`.
+// Требует: --title. Содержимое передаётся в --data-json (например {"content":"..."}).
+// Meta можно задать через --meta-json.
 func itemsAddText(args []string) {
 	fs := flag.NewFlagSet("items add text", flag.ExitOnError)
 	base := fs.String("base", "", "")
@@ -248,8 +276,7 @@ func itemsAddText(args []string) {
 	}
 
 	if len(data) == 0 {
-		// тривиальный шорткат: можно позволить пустой data,
-		// но лучше подсказать минимальное поле
+		// Шорткат: если не указали data, создадим пустое поле content.
 		data = map[string]any{"content": ""}
 	}
 
@@ -267,6 +294,9 @@ func itemsAddText(args []string) {
 	fmt.Printf("created item id=%d\n", id)
 }
 
+// itemsAddCard обрабатывает команду `gk items add card`.
+// Требует: --title, --number, --exp-month, --exp-year.
+// Дополнительно: --holder, --meta-json.
 func itemsAddCard(args []string) {
 	fs := flag.NewFlagSet("items add card", flag.ExitOnError)
 	base := fs.String("base", "", "")
@@ -309,6 +339,9 @@ func itemsAddCard(args []string) {
 	fmt.Printf("created item id=%d\n", id)
 }
 
+// itemsAddBinary обрабатывает команду `gk items add binary`.
+// Требует: --title и --file-id (идентификатор ранее загруженного файла).
+// Метаданные можно передать через --meta-json.
 func itemsAddBinary(args []string) {
 	fs := flag.NewFlagSet("items add binary", flag.ExitOnError)
 	base := fs.String("base", "", "")

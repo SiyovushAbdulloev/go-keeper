@@ -1,3 +1,7 @@
+// Package main реализует подкоманды CLI-клиента GophKeeper,
+// связанные с операциями над файлами: загрузка (upload) и скачивание (download).
+// Команды обращаются к серверному API, используя сохранённый токен авторизации
+// (cookie Authorization), и базовый URL из конфигурации CLI.
 package main
 
 import (
@@ -8,6 +12,10 @@ import (
 	"strconv"
 )
 
+// cmdFiles — роутер подкоманд раздела `files`.
+// Поддерживаются подкоманды:
+//   - upload   — загрузка файла (multipart) на сервер, выводит file_id
+//   - download — скачивание файла по ID в указанный путь
 func cmdFiles(args []string) {
 	if len(args) == 0 {
 		usageFiles()
@@ -24,12 +32,21 @@ func cmdFiles(args []string) {
 	}
 }
 
+// usageFiles печатает справку по подкомандам раздела `files`.
 func usageFiles() {
 	fmt.Println(`Usage:
   gk files upload --base URL --path PATH [--name NAME]
   gk files download --base URL --id FILE_ID --out PATH`)
 }
 
+// filesUpload обрабатывает команду `gk files upload`.
+// Флаги:
+//
+//	--base  — переопределяет базовый URL (если не указан, берётся из конфига)
+//	--path  — путь к локальному файлу (обязательно)
+//	--name  — имя файла, под которым он будет сохранён на сервере (по умолчанию — basename из --path)
+//
+// По завершении печатает: "file_id=<ID>".
 func filesUpload(args []string) {
 	fs := flag.NewFlagSet("files upload", flag.ExitOnError)
 	base := fs.String("base", "", "")
@@ -48,6 +65,14 @@ func filesUpload(args []string) {
 	fmt.Printf("file_id=%d\n", id)
 }
 
+// filesDownload обрабатывает команду `gk files download`.
+// Флаги:
+//
+//	--base — переопределяет базовый URL
+//	--id   — идентификатор файла на сервере (обязательно)
+//	--out  — путь, куда сохранить скачанный файл (обязательно)
+//
+// По завершении печатает путь сохранения.
 func filesDownload(args []string) {
 	fs := flag.NewFlagSet("files download", flag.ExitOnError)
 	base := fs.String("base", "", "")

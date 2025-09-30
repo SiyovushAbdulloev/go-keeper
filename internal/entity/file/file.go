@@ -1,14 +1,20 @@
+// Package file описывает доменную сущность бинарного файла,
+// хранящегося в базе данных и принадлежащего конкретному пользователю.
 package file
 
 import "time"
 
+// File — метаданные и содержимое загруженного файла.
+// Поля UserID и Content исключены из JSON-выдачи (хранятся и используются на сервере).
+// Поле SHA256 содержит сырой хэш (байты); при отдаче клиенту его обычно кодируют в hex.
+//
 //easyjson:json
 type File struct {
-	ID        int64     `json:"id"`
-	UserID    int64     `json:"-"`
-	Name      string    `json:"name"`
-	Size      int64     `json:"size"`
-	SHA256    []byte    `json:"sha256"`
-	Content   []byte    `json:"-"`
-	CreatedAt time.Time `json:"created_at"`
+	ID        int64     `json:"id"`         // идентификатор файла
+	UserID    int64     `json:"-"`          // владелец файла (user_id), не сериализуется
+	Name      string    `json:"name"`       // исходное имя файла
+	Size      int64     `json:"size"`       // размер файла в байтах
+	SHA256    []byte    `json:"sha256"`     // SHA-256 от содержимого (сырые байты)
+	Content   []byte    `json:"-"`          // полезная нагрузка файла; не сериализуется
+	CreatedAt time.Time `json:"created_at"` // время загрузки
 }

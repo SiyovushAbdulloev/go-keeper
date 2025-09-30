@@ -1,8 +1,14 @@
+// Package user описывает доменную сущность пользователя системы GophKeeper.
 package user
 
+// User — учётная запись пользователя.
+// Поле Password хранит пароль (как правило, bcrypt-хеш) и обычно не должно
+// попадать в JSON-ответы внешнего API. Чтобы скрыть его при сериализации,
+// используйте отдельные DTO/вью-модели или тег `json:"-"` в соответствующих типах.
+//
 //easyjson:json
 type User struct {
-	ID       int    `json:"id"`
-	Username string `json:"username"`
-	Password string `json:"password"`
+	ID       int    `json:"id"`       // уникальный идентификатор пользователя
+	Username string `json:"username"` // логин (уникален в пределах системы)
+	Password string `json:"password"` // пароль/хеш пароля; храните хеш, а не открытый текст
 }

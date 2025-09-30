@@ -1,3 +1,4 @@
+// Package middleware содержит функции-middlewares для Gin.
 package middleware
 
 import (
@@ -5,6 +6,8 @@ import (
 	"net/http"
 )
 
+// Guest запрещает доступ аутентифицированным пользователям
+// (используется, например, на /login и /register).
 func Guest() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		token := c.GetHeader("Authorization")

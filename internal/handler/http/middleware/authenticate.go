@@ -8,6 +8,8 @@ import (
 	"strings"
 )
 
+// Authenticate проверяет cookie Authorization (JWT),
+// извлекает пользователя и кладёт его в контекст Gin под ключом "user".
 func Authenticate(secret string, repository repository.AuthRepository) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		tokenString, err := c.Cookie("Authorization")

@@ -1,3 +1,4 @@
+// Package auth реализует репозиторий аутентификации (таблица users) поверх pgxpool.
 package auth
 
 import (
@@ -11,16 +12,20 @@ import (
 	"time"
 )
 
+// Repository инкапсулирует доступ к таблице users.
 type Repository struct {
 	DB *postgres.Postgres
 }
 
+// Repository инкапсулирует доступ к таблице users.
 func New(db *postgres.Postgres) *Repository {
 	return &Repository{
 		DB: db,
 	}
 }
 
+// Register создаёт пользователя: хеширует пароль и записывает строку в БД.
+// Возвращает сущность пользователя с присвоенным ID.
 func (r *Repository) Register(u *user.User) (*user.User, error) {
 	hashPassword, err := hash.HashPassword(u.Password)
 	if err != nil {
@@ -58,6 +63,8 @@ func (r *Repository) Register(u *user.User) (*user.User, error) {
 	return u, nil
 }
 
+// GetUserByUsername возвращает пользователя по username.
+// Если записи нет, возвращает ошибку pgx.ErrNoRows (обёрнутую).
 func (r *Repository) GetUserByUsername(username string) (*user.User, error) {
 	ctx := context.Background()
 	tx, err := r.DB.Pool.Begin(ctx)
@@ -89,6 +96,8 @@ func (r *Repository) GetUserByUsername(username string) (*user.User, error) {
 	return &u, nil
 }
 
+// GetUserByID возвращает пользователя по ID.
+// Если записи нет — ошибка pgx.ErrNoRows (обёрнутая).
 func (r *Repository) GetUserByID(id int) (*user.User, error) {
 	ctx := context.Background()
 

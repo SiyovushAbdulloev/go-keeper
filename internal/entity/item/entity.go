@@ -1,7 +1,9 @@
+// Package item описывает доменную модель элемента хранилища (логин/текст/карта/файл).
 package item
 
 import "time"
 
+// ItemType — тип элемента: login, text, card, binary.
 type ItemType string
 
 const (
@@ -11,6 +13,8 @@ const (
 	ItemBinary ItemType = "binary"
 )
 
+// Item — единица хранилища пользователя.
+//
 //easyjson:json
 type Item struct {
 	ID        int64                  `json:"id"`

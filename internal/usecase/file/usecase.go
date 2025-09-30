@@ -1,3 +1,4 @@
+// Package file содержит бизнес-логику загрузки/получения/удаления файлов.
 package file
 
 import (
@@ -9,11 +10,13 @@ import (
 	customError "github.com/SiyovushAbdulloev/gopher_keeper/pkg/error"
 )
 
+// UseCase инкапсулирует операции с файлами и ограничения (например, maxSize).
 type UseCase struct {
 	repo    repository.FilesRepository
 	maxSize int64
 }
 
+// New создаёт UseCase для файлов. Если maxSize <= 0, используется значение по умолчанию 10 МБ.
 func New(repo repository.FilesRepository, maxSize int64) *UseCase {
 	if maxSize <= 0 {
 		maxSize = 10 << 20
@@ -21,6 +24,7 @@ func New(repo repository.FilesRepository, maxSize int64) *UseCase {
 	return &UseCase{repo: repo, maxSize: maxSize}
 }
 
+// CreateOutput — ответ при успешной загрузке файла.
 type CreateOutput struct {
 	ID     int64  `json:"file_id"`
 	Name   string `json:"name"`
@@ -28,6 +32,7 @@ type CreateOutput struct {
 	SHA256 []byte `json:"sha256"`
 }
 
+// Create валидирует вход, считает SHA-256 и сохраняет файл.
 func (uc *UseCase) Create(userID int64, name string, content []byte) (CreateOutput, error) {
 	if userID <= 0 || name == "" || len(content) == 0 {
 		return CreateOutput{}, customError.ErrInvalidValue
@@ -50,10 +55,12 @@ func (uc *UseCase) Create(userID int64, name string, content []byte) (CreateOutp
 	return CreateOutput{ID: id, Name: name, Size: int64(len(content)), SHA256: sum[:]}, nil
 }
 
+// Get возвращает файл пользователя по ID.
 func (uc *UseCase) Get(userID, id int64) (*fentity.File, error) {
 	return uc.repo.Get(userID, id)
 }
 
+// Delete удаляет файл пользователя по ID.
 func (uc *UseCase) Delete(userID, id int64) error {
 	return uc.repo.Delete(userID, id)
 }

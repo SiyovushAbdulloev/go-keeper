@@ -1,3 +1,4 @@
+// Package auth содержит HTTP-хендлеры регистрации и входа.
 package auth
 
 import (
@@ -11,14 +12,18 @@ import (
 	"net/http"
 )
 
+// Handler предоставляет эндпоинты /register и /login.
 type Handler struct {
 	uc usecase.AuthUseCase
 }
 
+// New создаёт HTTP-хендлер авторизации.
 func New(uc usecase.AuthUseCase) *Handler {
 	return &Handler{uc}
 }
 
+// Register регистрирует нового пользователя.
+// При существующем пользователе — выполняет вход.
 func (h *Handler) Register(ctx *gin.Context) {
 	var user u.User
 
@@ -62,6 +67,7 @@ func (h *Handler) Register(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"token": token})
 }
 
+// Login выполняет вход по username/password и устанавливает cookie Authorization.
 func (h *Handler) Login(ctx *gin.Context) {
 	var user u.User
 

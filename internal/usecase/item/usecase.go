@@ -1,3 +1,4 @@
+// Package item реализует бизнес-логику работы с элементами хранилища.
 package item
 
 import (
@@ -8,14 +9,17 @@ import (
 	customError "github.com/SiyovushAbdulloev/gopher_keeper/pkg/error"
 )
 
+// UseCase инкапсулирует сценарии создания, чтения, обновления и удаления элементов.
 type UseCase struct {
 	repo repository.ItemsRepository
 }
 
+// New создаёт UseCase для items.
 func New(repo repository.ItemsRepository) *UseCase {
 	return &UseCase{repo: repo}
 }
 
+// CreateInput — данные для создания элемента.
 type CreateInput struct {
 	Type   it.ItemType            `json:"type"`
 	Title  string                 `json:"title"`
@@ -24,6 +28,7 @@ type CreateInput struct {
 	FileID *int64                 `json:"file_id,omitempty"`
 }
 
+// UpdateInput — данные для обновления элемента (без смены типа).
 type UpdateInput struct {
 	Title  string                 `json:"title"`
 	Meta   map[string]interface{} `json:"meta"`
@@ -31,6 +36,7 @@ type UpdateInput struct {
 	FileID *int64                 `json:"file_id,omitempty"`
 }
 
+// Create валидирует вход и создаёт элемент пользователя.
 func (uc *UseCase) Create(userID int64, in CreateInput) (int64, error) {
 	if err := validateCreate(in); err != nil {
 		return 0, err
@@ -47,14 +53,17 @@ func (uc *UseCase) Create(userID int64, in CreateInput) (int64, error) {
 	return uc.repo.Create(itm)
 }
 
+// GetByID возвращает элемент по ID.
 func (uc *UseCase) GetByID(userID, id int64) (*it.Item, error) {
 	return uc.repo.GetByID(userID, id)
 }
 
+// List возвращает постраничный список элементов с фильтрами.
 func (uc *UseCase) List(userID int64, ty *it.ItemType, q string, page, limit int) ([]it.Item, error) {
 	return uc.repo.List(userID, ty, q, page, limit)
 }
 
+// Update валидирует вход и обновляет элемент.
 func (uc *UseCase) Update(userID, id int64, in UpdateInput) error {
 	if err := validateUpdate(in); err != nil {
 		return err
@@ -67,6 +76,7 @@ func (uc *UseCase) Update(userID, id int64, in UpdateInput) error {
 	})
 }
 
+// Delete выполняет мягкое удаление элемента.
 func (uc *UseCase) Delete(userID, id int64) error {
 	return uc.repo.SoftDelete(userID, id)
 }

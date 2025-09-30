@@ -1,3 +1,4 @@
+// Package item содержит HTTP-хендлеры CRUD для элементов хранилища.
 package item
 
 import (
@@ -17,14 +18,17 @@ import (
 	"github.com/mailru/easyjson"
 )
 
+// Handler реализует эндпоинты /api/items (CRUD).
 type Handler struct {
 	uc ucase.ItemsUseCase
 }
 
+// New создаёт HTTP-хендлер для items.
 func New(uc ucase.ItemsUseCase) *Handler {
 	return &Handler{uc: uc}
 }
 
+// Create обрабатывает POST /api/items — создание элемента.
 func (h *Handler) Create(c *gin.Context) {
 	userID, ok := userIdFromCtx.UserIDFromCtx(c)
 	if !ok {
@@ -55,6 +59,7 @@ func (h *Handler) Create(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"id": id})
 }
 
+// Get обрабатывает GET /api/items/:id — получение одного элемента.
 func (h *Handler) Get(c *gin.Context) {
 	userID, ok := userIdFromCtx.UserIDFromCtx(c)
 	if !ok {
@@ -78,6 +83,7 @@ func (h *Handler) Get(c *gin.Context) {
 	c.JSON(http.StatusOK, it)
 }
 
+// List обрабатывает GET /api/items — список элементов с фильтрами.
 func (h *Handler) List(c *gin.Context) {
 	userID, ok := userIdFromCtx.UserIDFromCtx(c)
 	if !ok {
@@ -102,6 +108,7 @@ func (h *Handler) List(c *gin.Context) {
 	c.JSON(http.StatusOK, items)
 }
 
+// Update обрабатывает PUT /api/items/:id — обновление элемента.
 func (h *Handler) Update(c *gin.Context) {
 	userID, ok := userIdFromCtx.UserIDFromCtx(c)
 	if !ok {
@@ -137,6 +144,7 @@ func (h *Handler) Update(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"status": "ok"})
 }
 
+// Delete обрабатывает DELETE /api/items/:id — мягкое удаление.
 func (h *Handler) Delete(c *gin.Context) {
 	userID, ok := userIdFromCtx.UserIDFromCtx(c)
 	if !ok {

@@ -1,16 +1,30 @@
+// Package main реализует подкоманду CLI-клиента GophKeeper для входа пользователя.
+// Команда `gk login` запрашивает пароль без эха, выполняет запрос к серверу,
+// получает JWT и сохраняет его в конфигурации CLI (~/.gophkeeper/config.json)
+// вместе с базовым URL и именем пользователя.
 package main
 
 import (
 	"flag"
 	"fmt"
-	"github.com/SiyovushAbdulloev/gopher_keeper/internal/client/api"
 	"log"
+	"os"
 
+	"github.com/SiyovushAbdulloev/gopher_keeper/internal/client/api"
 	"github.com/SiyovushAbdulloev/gopher_keeper/internal/client/config"
 	"golang.org/x/term"
-	"os"
 )
 
+// cmdLogin обрабатывает команду `gk login`.
+// Флаги:
+//
+//	--base      — базовый URL сервера (например, http://localhost:8080)
+//	--username  — имя пользователя
+//
+// Процедура:
+//  1. Запрашивает пароль в терминале (без отображения символов).
+//  2. Выполняет POST /api/login, получает JWT.
+//  3. Сохраняет BaseURL, Username и Token в конфиг CLI.
 func cmdLogin(args []string) {
 	fs := flag.NewFlagSet("login", flag.ExitOnError)
 	base := fs.String("base", "", "Base URL (e.g. http://localhost:8080)")

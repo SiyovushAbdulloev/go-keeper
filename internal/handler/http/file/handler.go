@@ -1,3 +1,4 @@
+// Package file содержит HTTP-хендлеры загрузки, скачивания и удаления файлов.
 package file
 
 import (
@@ -15,12 +16,15 @@ import (
 	"path/filepath"
 )
 
+// Handler реализует эндпоинты /api/files.
 type Handler struct {
 	uc ucase.FilesUseCase
 }
 
+// New создаёт HTTP-хендлер файлов.
 func New(uc ucase.FilesUseCase) *Handler { return &Handler{uc: uc} }
 
+// Upload обрабатывает multipart-загрузку файла и возвращает file_id.
 func (h *Handler) Upload(c *gin.Context) {
 	userID, ok := userIdFromCtx.UserIDFromCtx(c)
 	if !ok {
@@ -67,6 +71,7 @@ func (h *Handler) Upload(c *gin.Context) {
 	})
 }
 
+// Download отдаёт содержимое файла по ID с заголовком Content-Disposition.
 func (h *Handler) Download(c *gin.Context) {
 	userID, ok := userIdFromCtx.UserIDFromCtx(c)
 	if !ok {
@@ -96,6 +101,7 @@ func (h *Handler) Download(c *gin.Context) {
 	c.DataFromReader(http.StatusOK, f.Size, "application/octet-stream", reader, headers)
 }
 
+// Delete удаляет файл по ID.
 func (h *Handler) Delete(c *gin.Context) {
 	userID, ok := userIdFromCtx.UserIDFromCtx(c)
 	if !ok {

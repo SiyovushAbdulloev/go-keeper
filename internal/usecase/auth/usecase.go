@@ -1,3 +1,4 @@
+// Package auth содержит бизнес-логику аутентификации: регистрация, вход, выпуск JWT.
 package auth
 
 import (
@@ -9,12 +10,14 @@ import (
 	"time"
 )
 
+// UseCase реализует сценарии регистрации и входа пользователя.
 type UseCase struct {
 	repo      repository.AuthRepository
 	jwtSecret string
 	jwtExpire time.Duration
 }
 
+// New создаёт UseCase аутентификации.
 func New(repo repository.AuthRepository, jwtSecret string, jwtExpire time.Duration) *UseCase {
 	return &UseCase{
 		repo:      repo,
@@ -23,6 +26,7 @@ func New(repo repository.AuthRepository, jwtSecret string, jwtExpire time.Durati
 	}
 }
 
+// Register создаёт пользователя и возвращает JWT для последующей авторизации.
 func (uc *UseCase) Register(u *user.User) (string, error) {
 	u, err := uc.repo.Register(u)
 	if err != nil {
@@ -37,10 +41,12 @@ func (uc *UseCase) Register(u *user.User) (string, error) {
 	return token, nil
 }
 
+// GetUserByUsername возвращает пользователя по логину.
 func (uc *UseCase) GetUserByUsername(username string) (*user.User, error) {
 	return uc.repo.GetUserByUsername(username)
 }
 
+// Login проверяет пароль и возвращает новый JWT при успехе.
 func (uc *UseCase) Login(u *user.User) (string, error) {
 	oldPassword := u.Password
 	u, err := uc.repo.GetUserByUsername(u.Username)

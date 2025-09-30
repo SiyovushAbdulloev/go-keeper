@@ -1,3 +1,4 @@
+// Package filerepo реализует хранение бинарных файлов в таблице files.
 package file
 
 import (
@@ -12,10 +13,13 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+// Repository предоставляет операции CRUD для файлов.
 type Repository struct{ DB *postgres.Postgres }
 
+// New создаёт репозиторий файлов.
 func New(db *postgres.Postgres) *Repository { return &Repository{DB: db} }
 
+// Create сохраняет файл (имя, размер, sha256, содержимое) и возвращает ID.
 func (r *Repository) Create(f *fentity.File) (int64, error) {
 	ctx := context.Background()
 	q := r.DB.Builder.
@@ -34,6 +38,8 @@ func (r *Repository) Create(f *fentity.File) (int64, error) {
 	return id, nil
 }
 
+// Get возвращает файл пользователя по ID.
+// При отсутствии — customError.ErrNotFoundEntity.
 func (r *Repository) Get(userID, id int64) (*fentity.File, error) {
 	ctx := context.Background()
 	q := r.DB.Builder.
@@ -57,6 +63,7 @@ func (r *Repository) Get(userID, id int64) (*fentity.File, error) {
 	return &f, nil
 }
 
+// Delete удаляет файл пользователя по ID.
 func (r *Repository) Delete(userID, id int64) error {
 	ctx := context.Background()
 	cmd, err := r.DB.Pool.Exec(ctx, `DELETE FROM files WHERE id=$1 AND user_id=$2`, id, userID)
